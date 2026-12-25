@@ -10,4 +10,4 @@ Source project is being prepared and validated in stages. Do not treat this repo
 
 
 ## Build validation
-The Android SDK setup step is configured to install only supported SDK packages before compiling the debug APK.
+The workflow builds a signed Release APK, verifies its signature and package metadata, and publishes the APK only as a GitHub Actions Artifact. It does not create a GitHub Release.
