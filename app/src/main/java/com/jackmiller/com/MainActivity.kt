@@ -33,6 +33,7 @@ private val JBGreen = Color(0xFF00A94F)
 private val JBRed = Color(0xFFE53935)
 
 data class Account(val code:String,val name:String,val game:String,val login:String,val password:String,val sold:Boolean)
+data class MoneyEntry(val id:Long,val title:String,val amount:Long,val income:Boolean,val createdAt:Long)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("jbjack", MODE_PRIVATE)
         setContent {
             var accounts by remember { mutableStateOf(readAccounts(prefs.getString("accounts","[]") ?: "[]")) }
+            var transactions by remember { mutableStateOf(readTransactions(prefs.getString("transactions","[]") ?: "[]")) }
             var tab by remember { mutableIntStateOf(0) }
             var name by remember { mutableStateOf("") }
             var game by remember { mutableStateOf("Roblox") }
@@ -51,7 +53,9 @@ class MainActivity : ComponentActivity() {
             fun persist() {
                 val arr=JSONArray()
                 accounts.forEach { a -> arr.put(JSONObject().put("code",a.code).put("name",a.name).put("game",a.game).put("login",a.login).put("password",a.password).put("sold",a.sold)) }
-                prefs.edit().putString("accounts",arr.toString()).putLong("balance",balance).apply()
+                val txArr=JSONArray()
+                transactions.forEach { t -> txArr.put(JSONObject().put("id",t.id).put("title",t.title).put("amount",t.amount).put("income",t.income).put("createdAt",t.createdAt)) }
+                prefs.edit().putString("accounts",arr.toString()).putString("transactions",txArr.toString()).putLong("balance",balance).apply()
             }
             MaterialTheme(colorScheme=lightColorScheme(primary=JBBlue,secondary=JBOrange,background=Color(0xFFF3F7FF))) {
                 Scaffold(containerColor=Color(0xFFF3F7FF), bottomBar={
@@ -99,10 +103,25 @@ class MainActivity : ComponentActivity() {
                                 OutlinedTextField(amount,{amount=it.filter(Char::isDigit)},label={Text("Jumlah transaksi (Rp)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
                                 OutlinedTextField(note,{note=it},label={Text("Keterangan")},modifier=Modifier.fillMaxWidth())
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance+=n;persist();amount="";note=""}},modifier=Modifier.weight(1f)){Text("Uang Masuk")}
-                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance-=n;persist();amount="";note=""}},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=JBRed)){Text("Uang Keluar")}
+                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance+=n;transactions=transactions+MoneyEntry(System.currentTimeMillis(),note.ifBlank{"Uang Masuk"},n,true,System.currentTimeMillis());persist();amount="";note=""}},modifier=Modifier.weight(1f)){Text("Uang Masuk")}
+                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0&&n<=balance){balance-=n;transactions=transactions+MoneyEntry(System.currentTimeMillis(),note.ifBlank{"Uang Keluar"},n,false,System.currentTimeMillis());persist();amount="";note=""}},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=JBRed)){Text("Uang Keluar")}
                                 }
-                                if(note.isNotBlank()) Text("Catatan: $note")
+                                Spacer(Modifier.height(16.dp))
+                                Text("Riwayat Transaksi",fontSize=18.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                if(transactions.isEmpty()) Text("Belum ada transaksi.",color=Color.Gray)
+                                LazyColumn(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    items(transactions.sortedByDescending { it.createdAt },key={it.id}) { tx ->
+                                        Card(border=BorderStroke(1.dp,Color.Black),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                            Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(tx.title.ifBlank { if(tx.income) "Uang Masuk" else "Uang Keluar" },fontWeight=FontWeight.SemiBold)
+                                                    Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(tx.createdAt)),fontSize=11.sp,color=Color.Gray)
+                                                }
+                                                Text((if(tx.income) "+" else "-")+rupiah(tx.amount),fontWeight=FontWeight.Bold,color=if(tx.income)JBGreen else JBRed)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             2 -> {
                                 Text("Tambah Data Akun",fontSize=24.sp,fontWeight=FontWeight.Bold,color=JBNavy)
@@ -145,3 +164,8 @@ private fun readAccounts(raw:String):List<Account> = try {
 } catch(_:Exception){ emptyList() }
 
 private fun rupiah(value:Long):String = NumberFormat.getCurrencyInstance(Locale("id","ID")).format(value).replace(",00","")
+
+private fun readTransactions(raw:String):List<MoneyEntry> = try {
+    val arr=JSONArray(raw)
+    (0 until arr.length()).map { i -> arr.getJSONObject(i).let { MoneyEntry(it.optLong("id"),it.optString("title"),it.optLong("amount"),it.optBoolean("income"),it.optLong("createdAt")) } }
+} catch(_:Exception){ emptyList() }
