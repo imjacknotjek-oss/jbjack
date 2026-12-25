@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
             var accounts by remember { mutableStateOf(readAccounts(prefs.getString("accounts","[]") ?: "[]")) }
             var transactions by remember { mutableStateOf(readTransactions(prefs.getString("transactions","[]") ?: "[]")) }
             var tab by remember { mutableIntStateOf(0) }
+            var selectedCode by remember { mutableStateOf<String?>(null) }
             var name by remember { mutableStateOf("") }
             var game by remember { mutableStateOf("Roblox") }
             var login by remember { mutableStateOf("") }
@@ -83,9 +84,10 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 Text("Daftar Akun",fontSize=20.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                accounts.firstOrNull { it.code == selectedCode }?.let { a -> AlertDialog(onDismissRequest={selectedCode=null},title={Text(a.name)},text={Text("Kode: " + a.code + "\nGame: " + a.game + "\nLogin: " + a.login + "\nPassword: ••••••••\nStatus: " + if(a.sold) "SOLD" else "READY")},confirmButton={TextButton(onClick={accounts=accounts.map{if(it.code==a.code)it.copy(sold=!it.sold)else it};persist();selectedCode=null}){Text(if(a.sold) "UBAH KE READY" else "UBAH KE SOLD")}},dismissButton={TextButton(onClick={selectedCode=null}){Text("TUTUP")}}) }
                                 LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
                                     items(accounts,key={it.code}) { a ->
-                                        Card(border=BorderStroke(2.dp,Color.Black),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                        Card(onClick={selectedCode=a.code},border=BorderStroke(2.dp,Color.Black),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                             Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
                                                 Column(Modifier.weight(1f)) {
                                                     Text(a.name,fontWeight=FontWeight.Bold)
