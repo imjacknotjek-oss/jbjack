@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
             var transactions by remember { mutableStateOf(readTransactions(prefs.getString("transactions","[]") ?: "[]")) }
             var tab by remember { mutableIntStateOf(0) }
             var selectedCode by remember { mutableStateOf<String?>(null) }
+            var editingCode by remember { mutableStateOf<String?>(null) }
+            var confirmDelete by remember { mutableStateOf(false) }
             var name by remember { mutableStateOf("") }
             var game by remember { mutableStateOf("Roblox") }
             var login by remember { mutableStateOf("") }
@@ -84,7 +86,8 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 Text("Daftar Akun",fontSize=20.sp,fontWeight=FontWeight.Bold,color=JBNavy)
-                                accounts.firstOrNull { it.code == selectedCode }?.let { a -> AlertDialog(onDismissRequest={selectedCode=null},title={Text(a.name)},text={Text("Kode: " + a.code + "\nGame: " + a.game + "\nLogin: " + a.login + "\nPassword: ••••••••\nStatus: " + if(a.sold) "SOLD" else "READY")},confirmButton={TextButton(onClick={accounts=accounts.map{if(it.code==a.code)it.copy(sold=!it.sold)else it};persist();selectedCode=null}){Text(if(a.sold) "UBAH KE READY" else "UBAH KE SOLD")}},dismissButton={TextButton(onClick={selectedCode=null}){Text("TUTUP")}}) }
+                                accounts.firstOrNull { it.code == selectedCode }?.let { a -> AlertDialog(onDismissRequest={selectedCode=null},title={Text(a.name)},text={Text("Kode: " + a.code + "\nGame: " + a.game + "\nLogin: " + a.login + "\nPassword: ••••••••\nStatus: " + if(a.sold) "SOLD" else "READY")},confirmButton={TextButton(onClick={name=a.name;game=a.game;login=a.login;password=a.password;editingCode=a.code;selectedCode=null;tab=2}){Text("EDIT")}},dismissButton={Row { TextButton(onClick={accounts=accounts.map{if(it.code==a.code)it.copy(sold=!it.sold)else it};persist();selectedCode=null}){Text(if(a.sold) "UBAH KE READY" else "UBAH KE SOLD")}; TextButton(onClick={confirmDelete=true}){Text("HAPUS",color=JBRed)} }}) }
+                                if(confirmDelete) AlertDialog(onDismissRequest={confirmDelete=false},title={Text("Hapus akun?")},text={Text("Data akun akan dihapus dari perangkat.")},confirmButton={TextButton(onClick={accounts=accounts.filterNot{it.code==selectedCode};persist();confirmDelete=false;selectedCode=null}){Text("HAPUS",color=JBRed)}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("BATAL")}})
                                 LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
                                     items(accounts,key={it.code}) { a ->
                                         Card(onClick={selectedCode=a.code},border=BorderStroke(2.dp,Color.Black),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
@@ -127,7 +130,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             2 -> {
-                                Text("Tambah Data Akun",fontSize=24.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                Text(if(editingCode==null) "Tambah Data Akun" else "Edit Data Akun",fontSize=24.sp,fontWeight=FontWeight.Bold,color=JBNavy)
                                 val next=(accounts.mapNotNull{it.code.removePrefix("JCK").toIntOrNull()}.maxOrNull()?:0)+1
                                 Text("Kode otomatis JCK${next.toString().padStart(3,'0')}",color=JBBlue)
                                 OutlinedTextField(name,{name=it},label={Text("Nama akun")},modifier=Modifier.fillMaxWidth())
@@ -141,10 +144,11 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.height(8.dp))
                                 Button(onClick={
                                     if(name.isNotBlank()&&login.isNotBlank()){
-                                        accounts=accounts+Account("JCK${next.toString().padStart(3,'0')}",name,game,login,password,false)
-                                        persist();name="";login="";password="";showPassword=false;tab=0
+                                        val updated=Account(editingCode ?: "JCK${next.toString().padStart(3,'0')}",name,game,login,password,false)
+                                        accounts=if(editingCode==null) accounts+updated else accounts.map{if(it.code==editingCode)updated else it}
+                                        persist();name="";login="";password="";showPassword=false;editingCode=null;tab=0
                                     }
-                                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=JBOrange),shape=RoundedCornerShape(18.dp)){Text("SIMPAN AKUN",color=Color.Black,fontWeight=FontWeight.Bold)}
+                                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=JBOrange),shape=RoundedCornerShape(18.dp)){Text(if(editingCode==null) "SIMPAN AKUN" else "SIMPAN PERUBAHAN",color=Color.Black,fontWeight=FontWeight.Bold)}
                             }
                             else -> {
                                 Text("Pengaturan",fontSize=26.sp,fontWeight=FontWeight.Bold,color=JBNavy)
