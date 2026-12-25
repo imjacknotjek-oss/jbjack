@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
             var game by remember { mutableStateOf("Roblox") }
             var login by remember { mutableStateOf("") }
             var password by remember { mutableStateOf("") }
+            var showPassword by remember { mutableStateOf(false) }
             var balance by remember { mutableLongStateOf(prefs.getLong("balance",0L)) }
             var amount by remember { mutableStateOf("") }
             var note by remember { mutableStateOf("") }
@@ -134,12 +135,12 @@ class MainActivity : ComponentActivity() {
                                     DropdownMenu(expanded,{expanded=false}){listOf("Roblox","Free Fire","Mobile Legends","PUBG Mobile","Genshin Impact","Valorant","Minecraft","Lainnya").forEach{DropdownMenuItem(text={Text(it)},onClick={game=it;expanded=false})}}
                                 }
                                 OutlinedTextField(login,{login=it},label={Text("Email / Username / ID")},modifier=Modifier.fillMaxWidth())
-                                OutlinedTextField(password,{password=it},label={Text("Password")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                                OutlinedTextField(password,{password=it},label={Text("Password")},visualTransformation=if(showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={showPassword=!showPassword}){Icon(if(showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(showPassword) "Sembunyikan password" else "Lihat password")}},modifier=Modifier.fillMaxWidth())
                                 Spacer(Modifier.height(8.dp))
                                 Button(onClick={
                                     if(name.isNotBlank()&&login.isNotBlank()){
                                         accounts=accounts+Account("JCK${next.toString().padStart(3,'0')}",name,game,login,password,false)
-                                        persist();name="";login="";password="";tab=0
+                                        persist();name="";login="";password="";showPassword=false;tab=0
                                     }
                                 },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=JBOrange),shape=RoundedCornerShape(18.dp)){Text("SIMPAN AKUN",color=Color.Black,fontWeight=FontWeight.Bold)}
                             }
