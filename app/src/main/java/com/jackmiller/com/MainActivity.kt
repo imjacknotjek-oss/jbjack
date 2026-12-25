@@ -67,6 +67,10 @@ class MainActivity : ComponentActivity() {
             var editCode by remember { mutableStateOf<String?>(null) }
             var editStockId by remember { mutableStateOf<Long?>(null) }
             var formType by remember { mutableStateOf("account") }
+            var addAccountLabel by remember { mutableStateOf(prefs.getString("add_account_label", "Tambah Akun") ?: "Tambah Akun") }
+            var addItemLabel by remember { mutableStateOf(prefs.getString("add_item_label", "Tambah Barang") ?: "Tambah Barang") }
+            var editingAddLabel by remember { mutableStateOf<String?>(null) }
+            var labelDraft by remember { mutableStateOf("") }
             var accountName by remember { mutableStateOf("") }
             var game by remember { mutableStateOf("Roblox") }
             var login by remember { mutableStateOf("") }
@@ -192,7 +196,28 @@ class MainActivity : ComponentActivity() {
                             2 -> {
                                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)) {
                                     Text(if(english)"Add & Manage Data" else "Tambah & Kelola Data",fontSize=23.sp,fontWeight=FontWeight.Bold,color=ink)
-                                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=formType=="account",onClick={formType="account"},label={Text(if(english)"Game account" else "Akun Game")});FilterChip(selected=formType=="item",onClick={formType="item"},label={Text(if(english)"Stock item" else "Barang / Stok")})}
+                                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.fillMaxWidth()) {
+                                        Card(onClick={formType="item";editStockId=null},modifier=Modifier.weight(1f).height(112.dp),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=surface),border=BorderStroke(1.5.dp,if(formType=="item")primary else muted.copy(alpha=.25f))) {
+                                            Row(Modifier.fillMaxSize().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                                                    Icon(Icons.Default.Inventory2,null,tint=primary,modifier=Modifier.size(27.dp))
+                                                    Spacer(Modifier.height(8.dp))
+                                                    Text(addItemLabel,fontWeight=FontWeight.Bold,fontSize=13.sp,color=ink)
+                                                }
+                                                IconButton(onClick={labelDraft=addItemLabel;editingAddLabel="item"}) { Icon(Icons.Default.Edit,null,tint=primary) }
+                                            }
+                                        }
+                                        Card(onClick={formType="account";editCode=null},modifier=Modifier.weight(1f).height(112.dp),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=surface),border=BorderStroke(1.5.dp,if(formType=="account")primary else muted.copy(alpha=.25f))) {
+                                            Row(Modifier.fillMaxSize().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                                                    Icon(Icons.Default.PersonAdd,null,tint=primary,modifier=Modifier.size(27.dp))
+                                                    Spacer(Modifier.height(8.dp))
+                                                    Text(addAccountLabel,fontWeight=FontWeight.Bold,fontSize=13.sp,color=ink)
+                                                }
+                                                IconButton(onClick={labelDraft=addAccountLabel;editingAddLabel="account"}) { Icon(Icons.Default.Edit,null,tint=primary) }
+                                            }
+                                        }
+                                    }
                                     if(formType=="account") {
                                         Text(if(editCode==null)"Kode otomatis: "+nextAccount() else "Kode akun: "+editCode,color=primary,fontWeight=FontWeight.Bold)
                                         OutlinedTextField(accountName,{accountName=it},modifier=Modifier.fillMaxWidth(),label={Text(if(english)"Account name" else "Nama akun")},singleLine=true)
@@ -263,6 +288,22 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+            editingAddLabel?.let { target ->
+                AlertDialog(
+                    onDismissRequest={editingAddLabel=null},
+                    title={Text(if(target=="item")"Edit teks Tambah Barang" else "Edit teks Tambah Akun")},
+                    text={OutlinedTextField(value=labelDraft,onValueChange={labelDraft=it},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("Teks tombol")})},
+                    confirmButton={TextButton(onClick={
+                        val value=labelDraft.trim()
+                        if(value.isNotEmpty()) {
+                            if(target=="item") { addItemLabel=value; prefs.edit().putString("add_item_label",value).apply() }
+                            else { addAccountLabel=value; prefs.edit().putString("add_account_label",value).apply() }
+                        }
+                        editingAddLabel=null
+                    }){Text("SIMPAN")}},
+                    dismissButton={TextButton(onClick={editingAddLabel=null}){Text("BATAL")}}
+                )
             }
             selectedAccount?.let{code->
                 val a=accounts.firstOrNull{it.code==code}
