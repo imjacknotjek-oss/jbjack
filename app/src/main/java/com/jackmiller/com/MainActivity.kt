@@ -1,0 +1,147 @@
+package com.jackmiller.com
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.NumberFormat
+import java.util.Locale
+
+private val JBBlue = Color(0xFF0A74FF)
+private val JBOrange = Color(0xFFFF7A00)
+private val JBNavy = Color(0xFF0B2F6B)
+private val JBGreen = Color(0xFF00A94F)
+private val JBRed = Color(0xFFE53935)
+
+data class Account(val code:String,val name:String,val game:String,val login:String,val password:String,val sold:Boolean)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("jbjack", MODE_PRIVATE)
+        setContent {
+            var accounts by remember { mutableStateOf(readAccounts(prefs.getString("accounts","[]") ?: "[]")) }
+            var tab by remember { mutableIntStateOf(0) }
+            var name by remember { mutableStateOf("") }
+            var game by remember { mutableStateOf("Roblox") }
+            var login by remember { mutableStateOf("") }
+            var password by remember { mutableStateOf("") }
+            var balance by remember { mutableLongStateOf(prefs.getLong("balance",0L)) }
+            var amount by remember { mutableStateOf("") }
+            var note by remember { mutableStateOf("") }
+            fun persist() {
+                val arr=JSONArray()
+                accounts.forEach { a -> arr.put(JSONObject().put("code",a.code).put("name",a.name).put("game",a.game).put("login",a.login).put("password",a.password).put("sold",a.sold)) }
+                prefs.edit().putString("accounts",arr.toString()).putLong("balance",balance).apply()
+            }
+            MaterialTheme(colorScheme=lightColorScheme(primary=JBBlue,secondary=JBOrange,background=Color(0xFFF3F7FF))) {
+                Scaffold(containerColor=Color(0xFFF3F7FF), bottomBar={
+                    NavigationBar(containerColor=Color.White) {
+                        listOf("HOME","SALDO","TAMBAH","PENGATURAN").forEachIndexed { i,label ->
+                            NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
+                                Icon(when(i){0->Icons.Default.Home;1->Icons.Default.AccountBalanceWallet;2->Icons.Default.AddCircle;else->Icons.Default.Settings},contentDescription=null,tint=if(i==2) JBOrange else JBBlue)
+                            },label={Text(label,fontSize=9.sp)})
+                        }
+                    }
+                }) { pad ->
+                    Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)) {
+                        when(tab) {
+                            0 -> {
+                                Text("JBJ",fontSize=28.sp,fontWeight=FontWeight.Black,color=JBNavy)
+                                Text("Jual Beli Akun Game Aman, Cepat, Terpercaya",fontSize=12.sp,color=Color.Gray)
+                                Spacer(Modifier.height(14.dp))
+                                Card(colors=CardDefaults.cardColors(containerColor=JBBlue),shape=RoundedCornerShape(24.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                                        Text("SALDO TERCATAT",color=Color.White)
+                                        Text(rupiah(balance),fontSize=28.sp,fontWeight=FontWeight.Bold,color=Color.White)
+                                        Text("${accounts.count{!it.sold}} akun READY • ${accounts.count{it.sold}} SOLD",color=Color.White)
+                                    }
+                                }
+                                Spacer(Modifier.height(16.dp))
+                                Text("Daftar Akun",fontSize=20.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    items(accounts,key={it.code}) { a ->
+                                        Card(border=BorderStroke(2.dp,Color.Black),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                            Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(a.name,fontWeight=FontWeight.Bold)
+                                                    Text("${a.code} • ${a.game}",fontSize=12.sp,color=Color.Gray)
+                                                    Text(if(a.sold)"SOLD" else "READY",fontWeight=FontWeight.Bold,color=if(a.sold)JBRed else JBGreen)
+                                                }
+                                                Checkbox(checked=a.sold,onCheckedChange={v->accounts=accounts.map{if(it.code==a.code)it.copy(sold=v)else it};persist()})
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            1 -> {
+                                Text("Saldo",fontSize=26.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                Text(rupiah(balance),fontSize=30.sp,fontWeight=FontWeight.Black)
+                                OutlinedTextField(amount,{amount=it.filter(Char::isDigit)},label={Text("Jumlah transaksi (Rp)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+                                OutlinedTextField(note,{note=it},label={Text("Keterangan")},modifier=Modifier.fillMaxWidth())
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance+=n;persist();amount="";note=""}},modifier=Modifier.weight(1f)){Text("Uang Masuk")}
+                                    Button(onClick={ { val n=amount.toLongOrNull();if(n!=null&&n>0){balance-=n;persist();amount="";note=""}} },modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=JBRed)){Text("Uang Keluar")}
+                                }
+                                if(note.isNotBlank()) Text("Catatan: $note")
+                            }
+                            2 -> {
+                                Text("Tambah Data Akun",fontSize=24.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                val next=(accounts.mapNotNull{it.code.removePrefix("JCK").toIntOrNull()}.maxOrNull()?:0)+1
+                                Text("Kode otomatis JCK${next.toString().padStart(3,'0')}",color=JBBlue)
+                                OutlinedTextField(name,{name=it},label={Text("Nama akun")},modifier=Modifier.fillMaxWidth())
+                                var expanded by remember { mutableStateOf(false) }
+                                Box {
+                                    OutlinedButton(onClick={expanded=true}){Text("Game: $game")}
+                                    DropdownMenu(expanded,{expanded=false}){listOf("Roblox","Free Fire","Mobile Legends","PUBG Mobile","Genshin Impact","Valorant","Minecraft","Lainnya").forEach{DropdownMenuItem(text={Text(it)},onClick={game=it;expanded=false})}}
+                                }
+                                OutlinedTextField(login,{login=it},label={Text("Email / Username / ID")},modifier=Modifier.fillMaxWidth())
+                                OutlinedTextField(password,{password=it},label={Text("Password")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                                Spacer(Modifier.height(8.dp))
+                                Button(onClick={
+                                    if(name.isNotBlank()&&login.isNotBlank()){
+                                        accounts=accounts+Account("JCK${next.toString().padStart(3,'0')}",name,game,login,password,false)
+                                        persist();name="";login="";password="";tab=0
+                                    }
+                                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=JBOrange),shape=RoundedCornerShape(18.dp)){Text("SIMPAN AKUN",color=Color.Black,fontWeight=FontWeight.Bold)}
+                            }
+                            else -> {
+                                Text("Pengaturan",fontSize=26.sp,fontWeight=FontWeight.Bold,color=JBNavy)
+                                Text("JB Jack (JBJ) • Versi 1.0.0")
+                                Text("Create By: Avai d Erlangga")
+                                Text("Data disimpan secara lokal di perangkat.")
+                                Text("Package: com.jackmiller.com")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun readAccounts(raw:String):List<Account> = try {
+    val arr=JSONArray(raw)
+    (0 until arr.length()).map { i -> arr.getJSONObject(i).let { Account(it.optString("code"),it.optString("name"),it.optString("game"),it.optString("login"),it.optString("password"),it.optBoolean("sold")) } }
+} catch(_:Exception){ emptyList() }
+
+private fun rupiah(value:Long):String = NumberFormat.getCurrencyInstance(Locale("id","ID")).format(value).replace(",00","")
