@@ -307,7 +307,28 @@ class MainActivity : ComponentActivity() {
             }
             selectedAccount?.let{code->
                 val a=accounts.firstOrNull{it.code==code}
-                if(a!=null)AlertDialog(onDismissRequest={selectedAccount=null},title={Text(a.name)},text={Text("Kode: "+a.code+"\nGame: "+a.game+"\nLogin: "+a.login+"\nPassword: "+if(a.password.isBlank())"(kosong)" else "••••••••"+"\nStatus: "+if(a.sold)"SOLD" else "READY")},confirmButton={TextButton(onClick={accountName=a.name;game=a.game;login=a.login;password=a.password;editCode=a.code;selectedAccount=null;formType="account";tab=2}){Text("EDIT")}},dismissButton={Row{TextButton(onClick={accounts=accounts.map{if(it.code==code)it.copy(sold=!it.sold)else it};persist();selectedAccount=null}){Text(if(a.sold)"UBAH KE READY" else "UBAH KE SOLD")};TextButton(onClick={deleteAccount=true}){Text("HAPUS",color=JBRed)}}})
+                var revealAccountPassword by remember(code){mutableStateOf(false)}
+                if(a!=null)AlertDialog(
+                    onDismissRequest={selectedAccount=null},
+                    title={Text(a.name)},
+                    text={
+                        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Kode: "+a.code+"\\nGame: "+a.game+"\\nLogin: "+a.login)
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text("Password: "+if(a.password.isBlank())"(kosong)" else if(revealAccountPassword)a.password else "••••••••",modifier=Modifier.weight(1f))
+                                IconButton(onClick={revealAccountPassword=!revealAccountPassword},enabled=a.password.isNotBlank()) {
+                                    Icon(if(revealAccountPassword)Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(revealAccountPassword)"Sembunyikan sandi" else "Lihat sandi")
+                                }
+                            }
+                            Text("Status: "+if(a.sold)"SOLD" else "READY")
+                        }
+                    },
+                    confirmButton={TextButton(onClick={accountName=a.name;game=a.game;login=a.login;password=a.password;editCode=a.code;selectedAccount=null;formType="account";tab=2}){Text("EDIT DATA")}},
+                    dismissButton={Row{
+                        TextButton(onClick={accounts=accounts.map{if(it.code==code)it.copy(sold=!it.sold)else it};persist();selectedAccount=null}){Text(if(a.sold)"UBAH KE READY" else "UBAH KE SOLD")}
+                        TextButton(onClick={deleteAccount=true}){Text("HAPUS",color=JBRed)}
+                    }}
+                )
             }
             if(deleteAccount)AlertDialog(onDismissRequest={deleteAccount=false},title={Text("Hapus akun?")},text={Text("Data akun akan dihapus dari perangkat.")},confirmButton={TextButton(onClick={accounts=accounts.filterNot{it.code==selectedAccount};persist();deleteAccount=false;selectedAccount=null}){Text("HAPUS",color=JBRed)}},dismissButton={TextButton(onClick={deleteAccount=false}){Text("BATAL")}})
             selectedStock?.let{id->
