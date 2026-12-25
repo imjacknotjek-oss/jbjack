@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
                             2 -> {
                                 Text(if(editingCode==null) "Tambah Data Akun" else "Edit Data Akun",fontSize=24.sp,fontWeight=FontWeight.Bold,color=JBNavy)
                                 val next=(accounts.mapNotNull{it.code.removePrefix("JCK").toIntOrNull()}.maxOrNull()?:0)+1
-                                Text("Kode otomatis JCK${next.toString().padStart(3,'0')}",color=JBBlue)
+                                Text(if(editingCode==null) "Kode otomatis JCK" + next.toString().padStart(3, '0') else "Kode akun: " + editingCode,color=JBBlue)
                                 OutlinedTextField(name,{name=it},label={Text("Nama akun")},modifier=Modifier.fillMaxWidth())
                                 var expanded by remember { mutableStateOf(false) }
                                 Box {
