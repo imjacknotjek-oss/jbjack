@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                                 OutlinedTextField(note,{note=it},label={Text("Keterangan")},modifier=Modifier.fillMaxWidth())
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance+=n;persist();amount="";note=""}},modifier=Modifier.weight(1f)){Text("Uang Masuk")}
-                                    Button(onClick={ { val n=amount.toLongOrNull();if(n!=null&&n>0){balance-=n;persist();amount="";note=""}} },modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=JBRed)){Text("Uang Keluar")}
+                                    Button(onClick={val n=amount.toLongOrNull();if(n!=null&&n>0){balance-=n;persist();amount="";note=""}},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=JBRed)){Text("Uang Keluar")}
                                 }
                                 if(note.isNotBlank()) Text("Catatan: $note")
                             }
