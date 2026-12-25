@@ -18,11 +18,19 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    signingConfigs {
+        create("internalRelease") {
+            storeFile = rootProject.file("signing/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            // Internal test signing only; replace with a private release keystore before public distribution.
-            signingConfig = signingConfigs.getByName("debug")
+            // Stable internal signing for test APK updates; not for public distribution.
+            signingConfig = signingConfigs.getByName("internalRelease")
         }
     }
     buildFeatures { compose = true }
