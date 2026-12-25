@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ data class MoneyEntry(val id:Long,val title:String,val amount:Long,val income:Bo
 data class StockItem(val id:Long,val code:String,val name:String,val stock:Int,val unit:String)
 data class StockMove(val id:Long,val code:String,val name:String,val type:String,val quantity:Int,val note:String,val createdAt:Long)
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
@@ -201,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         OutlinedTextField(login,{login=it},modifier=Modifier.fillMaxWidth(),label={Text("Email / Username / ID")},singleLine=true)
                                         OutlinedTextField(password,{password=it},modifier=Modifier.fillMaxWidth(),label={Text("Password")},visualTransformation=if(showPassword)VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={showPassword=!showPassword}){Icon(if(showPassword)Icons.Default.VisibilityOff else Icons.Default.Visibility,null)}})
-                                        Button(onClick={if(accountName.isBlank()||login.isBlank())toast("Nama akun dan login wajib diisi.") else {val code=editCode?:nextAccount();val old=accounts.firstOrNull{it.code==editCode};val a=Account(code,accountName.trim(),game,login.trim(),password,old?.sold?:false);accounts=if(editCode==null)accounts+a else accounts.map{if(it.code==editCode)a else it};persist();accountName="";login="";password="";editCode=null;showPassword=false;tab=0;toast("Akun tersimpan")},modifier=Modifier.fillMaxWidth()){Text(if(editCode==null)"SIMPAN AKUN" else "SIMPAN PERUBAHAN")}
+                                        Button(onClick={if(accountName.isBlank()||login.isBlank())toast("Nama akun dan login wajib diisi.") else {val code=editCode?:nextAccount();val old=accounts.firstOrNull{it.code==editCode};val a=Account(code,accountName.trim(),game,login.trim(),password,old?.sold?:false);accounts=if(editCode==null)accounts+a else accounts.map{if(it.code==editCode)a else it};persist();accountName="";login="";password="";editCode=null;showPassword=false;tab=0;toast("Akun tersimpan")}},modifier=Modifier.fillMaxWidth()){Text(if(editCode==null)"SIMPAN AKUN" else "SIMPAN PERUBAHAN")}
                                         if(editCode!=null)TextButton(onClick={editCode=null;accountName="";login="";password=""}){Text("Batal edit")}
                                     } else {
                                         Text(if(editStockId==null)"Kode otomatis: "+nextItem() else "Edit barang",color=primary,fontWeight=FontWeight.Bold)
