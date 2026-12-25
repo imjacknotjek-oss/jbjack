@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.height(8.dp))
                                 Button(onClick={
                                     if(name.isNotBlank()&&login.isNotBlank()){
-                                        val updated=Account(editingCode ?: "JCK${next.toString().padStart(3,'0')}",name,game,login,password,false)
+                                        val updated=Account(editingCode ?: "JCK${next.toString().padStart(3,'0')}",name,game,login,password,accounts.firstOrNull{it.code==editingCode}?.sold ?: false)
                                         accounts=if(editingCode==null) accounts+updated else accounts.map{if(it.code==editingCode)updated else it}
                                         persist();name="";login="";password="";showPassword=false;editingCode=null;tab=0
                                     }
